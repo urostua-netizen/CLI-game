@@ -10,7 +10,7 @@ _SIGNATURE_SKILLS = {
     "ゴーレム": Skill("岩砕き", "攻撃力に自分の防御力を足して攻撃。", "armor_strike", 100, 2),
     "フェニックス": Skill("灰からの再生", "自分のHPを{power}回復。", "heal", 12, 1),
     "スライム": Skill("分裂", "このターンの被ダメージを半減し、ターン終了時にHPを{power}回復。", "split", 6, 1),
-    "ミミック": Skill("かみつき罠", "反撃時は通常の反撃ボーナスに加えて威力+{power}。", "trap", 3, 2),
+    "ミミック": Skill("かみつき罠", "反撃の構え中に使うと、反撃ボーナスに加えてダメージ+{power}。", "trap", 3, 2),
     "ワイバーン": Skill("急降下", "相手の防御力を半分として攻撃。", "half_armor", 100, 1),
 }
 
@@ -65,7 +65,7 @@ def execute_skill(user, target, skill, target_multiplier, *, counter_bonus=0):
         return
 
     defense = target.defense
-    extra_damage = 0
+    extra_damage = counter_bonus
     hit_powers = (user.attack,)
     match skill.skill_type:
         case "double_hit":
@@ -76,7 +76,7 @@ def execute_skill(user, target, skill, target_multiplier, *, counter_bonus=0):
             hit_powers = (user.attack + user.defense,)
         case "trap":
             if counter_bonus:
-                extra_damage = counter_bonus + skill.power
+                extra_damage += skill.power
         case "half_armor":
             defense //= 2
         case "pierce":
@@ -86,8 +86,10 @@ def execute_skill(user, target, skill, target_multiplier, *, counter_bonus=0):
         case _:
             raise ValueError(f"未定義の技タイプ: {skill.skill_type}")
 
-    for power in hit_powers:
-        damage = int((max(1, power - defense) + extra_damage) * target_multiplier)
+    # 連撃でも、反撃の加算は攻撃1回につき一度だけ。
+    for index, power in enumerate(hit_powers):
+        bonus = extra_damage if index == 0 else 0
+        damage = int((max(1, power - defense) + bonus) * target_multiplier)
         target.hp = max(0, target.hp - damage)
         ui.show_hit(user, target, damage, critical=False)
         if target.hp == 0:

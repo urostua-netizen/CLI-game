@@ -115,8 +115,9 @@ def create_enemy(monsters, stage):
         enemy.defense = max(1, enemy.defense * 85 // 100)
     else:
         enemy.max_hp += 3 * progression
-        enemy.attack += progression // 2
-        enemy.defense += progression // 4
+        stat_bonus = 3 * (enemy.level - 1)
+        enemy.attack += stat_bonus
+        enemy.defense += stat_bonus
     enemy.hp = enemy.max_hp
     enemy.reset_skills()
     return enemy

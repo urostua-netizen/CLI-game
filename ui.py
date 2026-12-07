@@ -14,6 +14,10 @@ def choose_monster(monsters):
             f"（HP {monster.hp} / 攻撃 {monster.attack} / 防御 {monster.defense}）"
         )
 
+        for skill in monster.skills:
+            description = skill.description.format(power=skill.power)
+            print(f"    固有技 {skill.name}（{skill.max_uses}回） - {description}")
+
     choices = {str(number): monster for number, monster in enumerate(monsters, start=1)}
     valid_range = f"1〜{len(choices)}"
     while True:
@@ -78,7 +82,7 @@ def show_attack_warning(cpu, skill):
 
 
 def show_counter_ready(monster, bonus):
-    print(f"{monster.name}は反撃の構え！ 次の通常攻撃のダメージ +{bonus}。")
+    print(f"{monster.name}は反撃の構え！ 次のターンの攻撃ダメージ（通常攻撃・攻撃技） +{bonus}。")
 
 
 def announce_attack(attacker):
