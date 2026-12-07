@@ -15,11 +15,12 @@ def choose_monster(monsters):
         )
 
     choices = {str(number): monster for number, monster in enumerate(monsters, start=1)}
+    valid_range = f"1〜{len(choices)}"
     while True:
-        choice = input("モンスターを選んでください（1〜3）> ").strip()
+        choice = input(f"モンスターを選んでください（{valid_range}）> ").strip()
         if choice in choices:
             return choices[choice]
-        print("1〜3の数字を入力してください。")
+        print(f"{valid_range}の数字を入力してください。")
 
 
 def show_hp(monster, label):
@@ -31,12 +32,22 @@ def show_hp(monster, label):
     print(f"{label} {monster.name} [{bar}] {monster.hp}/{monster.max_hp} HP")
 
 
-def choose_action():
+def choose_action(monster):
+    skills = {str(number): skill for number, skill in enumerate(monster.skills, start=3)}
+    print("[1] 攻撃  [2] 防御")
+    for number, skill in skills.items():
+        print(f"[{number}] {skill.name} (残{skill.uses}/{skill.max_uses})  {skill.description}")
     while True:
-        choice = input("[1] 攻撃  [2] 防御 > ").strip()
+        choice = input("行動を選んでください > ").strip()
         if choice in ("1", "2"):
             return choice
-        print("1か2を入力してください。")
+        skill = skills.get(choice)
+        if skill is None:
+            print("表示された番号を入力してください。")
+        elif skill.uses == 0:
+            print(f"{skill.name}の使用回数が残っていません。")
+        else:
+            return skill
 
 
 def show_matchup(player, cpu):
@@ -62,6 +73,15 @@ def show_guard(monster, hardened):
 def announce_attack(attacker):
     print(f"{attacker.name}の攻撃！", flush=True)
     time.sleep(WAIT_TIME)
+
+
+def announce_skill(user, skill):
+    print(f"{user.name}の{skill.name}！ {skill.description}", flush=True)
+    time.sleep(WAIT_TIME)
+
+
+def show_heal(monster, amount):
+    print(f"{monster.name}のHPが{amount}回復。残りHP {monster.hp}")
 
 
 def show_hit(attacker, defender, damage, critical):
