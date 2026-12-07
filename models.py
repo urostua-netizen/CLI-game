@@ -23,6 +23,9 @@ class Monster:
     defense: int
     art: str = ""
     skills: list[Skill] = field(default_factory=list)
+    level: int = 1
+    exp: int = 0
+    next_exp: int = 100
     max_hp: int = field(init=False)
 
     def __post_init__(self):

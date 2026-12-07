@@ -5,19 +5,19 @@ from models import Skill
 
 
 _SIGNATURE_SKILLS = {
-    "リザードマン": Skill("二連斬り", "攻撃力70%で2回攻撃。", "double_hit", 70, 2),
-    "ドラゴン": Skill("灼熱ブレス", "攻撃力150%で攻撃。", "strike", 150, 1),
+    "リザードマン": Skill("二連斬り", "攻撃力{power}%で2回攻撃。", "double_hit", 70, 2),
+    "ドラゴン": Skill("灼熱ブレス", "攻撃力{power}%で攻撃。", "strike", 150, 1),
     "ゴーレム": Skill("岩砕き", "攻撃力に自分の防御力を足して攻撃。", "armor_strike", 100, 2),
-    "フェニックス": Skill("灰からの再生", "自分のHPを12回復。", "heal", 12, 1),
-    "スライム": Skill("分裂", "このターンの被ダメージを半減し、ターン終了時にHPを6回復。", "split", 6, 1),
-    "ミミック": Skill("かみつき罠", "直前の防御でダメージを受けていれば威力+3。", "trap", 3, 2),
+    "フェニックス": Skill("灰からの再生", "自分のHPを{power}回復。", "heal", 12, 1),
+    "スライム": Skill("分裂", "このターンの被ダメージを半減し、ターン終了時にHPを{power}回復。", "split", 6, 1),
+    "ミミック": Skill("かみつき罠", "反撃時は通常の反撃ボーナスに加えて威力+{power}。", "trap", 3, 2),
     "ワイバーン": Skill("急降下", "相手の防御力を半分として攻撃。", "half_armor", 100, 1),
 }
 
 _GENERAL_SKILLS = (
-    Skill("応急手当", "自分のHPを8回復。", "heal", 8, 1),
-    Skill("貫通突き", "相手の防御力を3低く見て攻撃。", "pierce", 3, 2),
-    Skill("追い打ち", "攻撃力80%と40%で連続攻撃。", "follow_up", 80, 2),
+    Skill("応急手当", "自分のHPを{power}回復。", "heal", 8, 1),
+    Skill("貫通突き", "相手の防御力を{power}低く見て攻撃。", "pierce", 3, 2),
+    Skill("追い打ち", "攻撃力{power}%と40%で連続攻撃。", "follow_up", 80, 2),
 )
 
 
@@ -29,13 +29,29 @@ def create_general_skills():
     return [replace(skill) for skill in _GENERAL_SKILLS]
 
 
+def upgrade_skill(skill):
+    skill.level += 1
+    if skill.level % 2 == 1 or skill.skill_type in ("armor_strike", "half_armor"):
+        skill.max_uses += 1
+        change = f"最大使用回数 +1（{skill.max_uses}回）"
+    else:
+        increase = 10 if skill.skill_type in ("double_hit", "strike", "follow_up") else 2
+        skill.power += increase
+        change = f"効果量 +{increase}（{skill.power}）"
+    return f"{skill.name} が Lv.{skill.level} に強化された！ {change}"
+
+
 def heal(user, amount):
     before = user.hp
     user.hp = min(user.max_hp, user.hp + amount)
     ui.show_heal(user, user.hp - before)
 
 
-def execute_skill(user, target, skill, target_multiplier, *, blocked_damage_last_turn=False):
+def is_attack_skill(action):
+    return isinstance(action, Skill) and action.skill_type not in ("heal", "split")
+
+
+def execute_skill(user, target, skill, target_multiplier, *, counter_bonus=0):
     if skill.uses <= 0:
         raise ValueError(f"{skill.name}の使用回数が残っていません。")
 
@@ -49,6 +65,7 @@ def execute_skill(user, target, skill, target_multiplier, *, blocked_damage_last
         return
 
     defense = target.defense
+    extra_damage = 0
     hit_powers = (user.attack,)
     match skill.skill_type:
         case "double_hit":
@@ -58,8 +75,8 @@ def execute_skill(user, target, skill, target_multiplier, *, blocked_damage_last
         case "armor_strike":
             hit_powers = (user.attack + user.defense,)
         case "trap":
-            bonus = skill.power if blocked_damage_last_turn else 0
-            hit_powers = (user.attack + bonus,)
+            if counter_bonus:
+                extra_damage = counter_bonus + skill.power
         case "half_armor":
             defense //= 2
         case "pierce":
@@ -70,7 +87,7 @@ def execute_skill(user, target, skill, target_multiplier, *, blocked_damage_last
             raise ValueError(f"未定義の技タイプ: {skill.skill_type}")
 
     for power in hit_powers:
-        damage = int(max(1, power - defense) * target_multiplier)
+        damage = int((max(1, power - defense) + extra_damage) * target_multiplier)
         target.hp = max(0, target.hp - damage)
         ui.show_hit(user, target, damage, critical=False)
         if target.hp == 0:

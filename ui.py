@@ -36,7 +36,8 @@ def choose_action(monster):
     skills = {str(number): skill for number, skill in enumerate(monster.skills, start=3)}
     print("[1] 攻撃  [2] 防御")
     for number, skill in skills.items():
-        print(f"[{number}] {skill.name} (残{skill.uses}/{skill.max_uses})  {skill.description}")
+        print(f"[{number}] {skill.name} Lv.{skill.level} (残{skill.uses}/{skill.max_uses})")
+        print(f"    {skill.description.format(power=skill.power)}")
     while True:
         choice = input("行動を選んでください > ").strip()
         if choice in ("1", "2"):
@@ -50,16 +51,18 @@ def choose_action(monster):
             return skill
 
 
-def show_matchup(player, cpu):
-    print(f"\n{player.name}（あなた） vs {cpu.name}（CPU）")
+def show_matchup(player, cpu, stage):
+    print(f"\n=== Stage {stage} / {stage - 1}連勝 ===")
+    print(f"\nLv.{player.level} {player.name}（あなた） vs {cpu.name}（CPU）")
     for label, monster in (("あなた", player), ("CPU", cpu)):
         print(f"\n{label} {monster.name}")
         print(monster.art)
 
 
-def show_battle_hp(player, cpu):
+def show_battle_hp(player, cpu, stage):
     print()
-    show_hp(player, "あなた")
+    print(f"Stage {stage} | {stage - 1}連勝")
+    show_hp(player, f"あなた Lv.{player.level}")
     show_hp(cpu, "CPU")
 
 
@@ -70,13 +73,22 @@ def show_guard(monster, hardened):
         print(f"{monster.name}は防御！ このターンの被ダメージを半分にする。")
 
 
+def show_attack_warning(cpu, skill):
+    print(f"予告！ {cpu.name}が「{skill.name}」を繰り出そうとしている！")
+
+
+def show_counter_ready(monster, bonus):
+    print(f"{monster.name}は反撃の構え！ 次の通常攻撃のダメージ +{bonus}。")
+
+
 def announce_attack(attacker):
     print(f"{attacker.name}の攻撃！", flush=True)
     time.sleep(WAIT_TIME)
 
 
 def announce_skill(user, skill):
-    print(f"{user.name}の{skill.name}！ {skill.description}", flush=True)
+    description = skill.description.format(power=skill.power)
+    print(f"{user.name}の{skill.name}！ {description}", flush=True)
     time.sleep(WAIT_TIME)
 
 
@@ -94,10 +106,66 @@ def pause_after_turn():
     time.sleep(TURN_WAIT_TIME)
 
 
-def show_result(player, cpu):
-    show_battle_hp(player, cpu)
+def show_result(player, cpu, stage):
+    show_battle_hp(player, cpu, stage)
     print("\nあなたの勝ち！" if player.hp > 0 else "\nCPUの勝ち！")
 
 
 def show_exit():
     print("\nゲームを終了しました。")
+
+
+def choose_level_up_reward(options):
+    print("強化を1つ選んでください。")
+    choices = {str(number): option for number, option in enumerate(options, start=1)}
+    for number, option in choices.items():
+        print(f"[{number}] {option}")
+    while True:
+        choice = input("強化を選んでください > ").strip()
+        if choice in choices:
+            return choices[choice]
+        print("1〜3の数字を入力してください。")
+
+
+def choose_skill_to_upgrade(monster):
+    print("強化する技を選んでください。")
+    choices = {str(number): skill for number, skill in enumerate(monster.skills, start=1)}
+    for number, skill in choices.items():
+        print(f"[{number}] {skill.name} Lv.{skill.level}（最大{skill.max_uses}回）")
+    while True:
+        choice = input("技の番号 > ").strip()
+        if choice in choices:
+            return choices[choice]
+        print("表示された技の番号を入力してください。")
+
+
+def choose_next_stage():
+    while True:
+        choice = input("\n[Enter] 次のステージ  [1] リザルトへ > ").strip()
+        if choice in ("", "1"):
+            return choice == ""
+        print("Enterか1を選んでください。")
+
+
+def choose_retry():
+    while True:
+        choice = input("[Enter] もう一度遊ぶ  [Q] 終了 > ").strip().lower()
+        if choice in ("", "q"):
+            return choice == ""
+        print("EnterかQを選んでください。")
+
+
+def show_exp(player, gained):
+    print(f"経験値 +{gained}（{player.exp}/{player.next_exp}）")
+
+
+def show_level_up(player):
+    print(f"\n{player.name}が Lv.{player.level} にレベルアップ！")
+
+
+def show_reward(message):
+    print(message)
+
+
+def show_run_result(player, wins):
+    print(f"\n勝ち抜き戦終了。{wins}連勝 / 最終 Lv.{player.level}")
